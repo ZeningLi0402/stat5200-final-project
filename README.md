@@ -56,6 +56,4 @@ The primary extension uses four predictors and a shared 2006–2025 target windo
 
 Figure 1 uses the expanding mean for both estimation windows, so the plotted gains are directly comparable within a horizon. Table 2 also reports the matched rolling-mean comparison. Figure 2 uses the pooled interaction's HC3 covariance and residual degrees of freedom for both period-specific mean bands. The CPI outcome family contains the two primary January-cutoff interaction tests. Alternative cutoffs and single-event omissions are reported with raw two-sided p-values. The January 2007 forecast-source disagreement is documented in the data notes.
 
-The downloadable project ZIP includes the local Git history and the project remote. After unzipping, an authenticated repository owner can publish from the project directory with `git push origin main`. The workbook binaries are included in the offline ZIP and excluded from Git.
-
 [Project repository](https://github.com/ZeningLi0402/stat5200-final-project)
