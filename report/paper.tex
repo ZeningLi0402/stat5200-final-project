@@ -1,6 +1,15 @@
 \documentclass[11pt,letterpaper]{article}
 \usepackage[margin=0.88in,top=0.81in,bottom=0.80in,headheight=15pt,headsep=15pt,footskip=26pt]{geometry}
-\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,fancyhdr,hyperref}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,fancyhdr,caption,placeins,hyperref}
+\captionsetup{font=small,labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false}
+\captionsetup[table]{position=top,skip=4pt}
+\captionsetup[figure]{skip=4pt}
+\setlength{\textfloatsep}{11pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{.88}
+\renewcommand{\textfraction}{.10}
+\renewcommand{\floatpagefraction}{.82}
+\input{generated/macros.tex}
 \definecolor{teal}{HTML}{125967}
 \definecolor{ink}{HTML}{22323A}
 \definecolor{slate}{HTML}{465C64}
@@ -10,12 +19,13 @@
 \fancyhead[R]{\small\textcolor{slate}{STAT 5200 \enspace $\cdot$ \enspace Fall 2026}}
 \fancyfoot[C]{\small\textcolor{slate}{\thepage}}
 \renewcommand{\headrulewidth}{0.25pt}
-\setlength{\parindent}{0pt}\setlength{\parskip}{4.5pt plus .5pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus .4pt}
 \setlength{\abovedisplayskip}{5pt}\setlength{\belowdisplayskip}{5pt}
 \renewcommand{\arraystretch}{1.13}
+\clubpenalty=10000
+\widowpenalty=10000
 \newcommand{\subhead}[1]{\par\vspace{4pt}{\bfseries\color{teal}#1}\par\nobreak}
-\newcommand{\exhibit}[2]{\refstepcounter{table}\par\vspace{5pt}\noindent{\bfseries Table \thetable. #1}\label{#2}\par\nobreak}
-\newcommand{\tabnote}[1]{\par\vspace{1pt}{\footnotesize\color{slate}#1\par}}
+\newcommand{\tabnote}[1]{\par\vspace{2pt}{\raggedright\footnotesize\color{slate}#1\par}}
 \newcommand{\divider}{\par\vspace{2pt}{\color{teal}\rule{\linewidth}{.6pt}}\par}
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:\,#1}}
 \begin{document}
@@ -40,11 +50,12 @@ Amit Goyal's original workbook supplies the Table~3 replication. The 2025 workbo
 
 At month-end $t$, dividend yield is $dy_t=\log D12_t-\log P_{t-1}$ and earnings yield is $ep_t=\log E12_t-\log P_t$, with trailing twelve-month dividends and earnings. The bill rate $tbl_t$ is an annualized decimal yield and $tms_t=lty_t-tbl_t$. Goyal changed the long-yield source to FRED in 2022, which matters for interpreting the term spread. Every forecast uses a signal from the preceding month-end or quarter-end.
 
-\newpage
 \subhead{Forecast samples and CPI event dates}
-The updated workbook supplies 948 monthly returns and 316 quarters through 2005. From January 2006 through December 2025, the 240 monthly excess returns average 0.844\%, with a standard deviation of 4.348\%. The 80 nonoverlapping quarterly excess returns average 2.595\%, with a standard deviation of 8.012\%. For each quarter, the three market gross returns and the three risk-free gross returns are compounded separately. Subtracting the two gross products gives the three-month excess return. The last monthly signal of the previous quarter forecasts the entire next quarter. The publisher's separate quarterly sheet supplies a robustness check.
+Through 2005 the updated workbook supplies 948 months or 316 quarters of training data. Over 2006--2025 the 240 monthly excess returns average 0.844\% (SD 4.348\%). The 80 nonoverlapping quarterly excess returns average 2.595\% (SD 8.012\%).
 
-The CPI input covers January 2007 through March 2025, the available U.S. headline CPI range in one frozen Forex Factory calendar snapshot. Each surprise is the first seasonally adjusted, month-on-month all-items CPI change minus the calendar's forecast, in percentage points (pp). All 219 printed values and release dates were checked against original BLS releases. The calendar records forecasts to a tenth of a point and does not document its panel membership, median calculation, or a historical as-of timestamp for each quote. Its forecast serves as a proxy for market expectations. \href{https://www.bls.gov/bls/news-release/cpi.htm}{BLS archive} and \href{https://huggingface.co/datasets/Ehsanrs2/Forex_Factory_Calendar/tree/5cf3d34732b7995b3bc455139495257e64b2e1b4}{dated calendar snapshot.}
+For each quarter, the three market gross returns and the three risk-free gross returns are compounded separately. Subtracting the two gross products gives the three-month excess return. The last monthly signal of the previous quarter forecasts the entire next quarter. The publisher's separate quarterly sheet supplies a robustness check.
+
+The frozen Forex Factory calendar covers 219 U.S. headline CPI releases from January 2007 to March 2025. Each surprise is the first seasonally adjusted monthly change in all-items CPI minus the calendar forecast, in percentage points (pp). Original BLS releases verify each print and publication date. Calendar forecasts are rounded to 0.1 pp. The panel, aggregation rule and historical quote timestamps are undocumented, limiting the precision of this proxy for market expectations. \href{https://www.bls.gov/bls/news-release/cpi.htm}{BLS archive} and \href{https://huggingface.co/datasets/Ehsanrs2/Forex_Factory_Calendar/tree/5cf3d34732b7995b3bc455139495257e64b2e1b4}{dated calendar snapshot.}
 
 Cboe supplies S\&P 500 index closing levels. Daily event returns exclude dividends and are expressed as percentage changes in the price index. The dates agree with all 4,596 U.S. market sessions in the French daily factor file over the buffered event period. Two Good Friday releases (April 14, 2017 and April 10, 2020) enter a separate next-session check. The primary sample contains 217 trading-day announcements. \href{https://cdn.cboe.com/api/global/us_indices/daily_prices/SPX_History.csv}{Cboe closes} and \href{https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html}{French Data Library.}
 
@@ -56,76 +67,89 @@ Forecast accuracy is measured by RMSE in return pp and raw $R^2_{OS}=1-\sum e_{1
 \[
  d_t=e_{0,t}^{2}-e_{1,t}^{2}+(\hat y_{0,t}-\hat y_{1,t})^{2}.
 \]
-The mean test uses Bartlett HAC standard errors with $\lfloor4(n/100)^{2/9}\rfloor$ lags (four monthly, three quarterly) and a normal reference distribution. A separate two-sided HAC test compares the unadjusted paired losses of rolling and expanding forecasts. The historical Table~3 comparison uses adjusted $R^2$.
+The HAC variance of the sample mean uses Bartlett weights, the finite-sample factor $n/(n-1)$, and $\lfloor4(n/100)^{2/9}\rfloor$ lags (four monthly, three quarterly) with $n$ forecast dates. The test uses a normal reference distribution. A separate two-sided HAC test compares the unadjusted paired losses of rolling and expanding forecasts. The historical Table~3 comparison uses adjusted $R^2$.
 
-\newpage
 \subhead{Announcement-day response and five-session drift}
-For trading-day releases, let $C_{-1}$ be the preceding close, $C_0$ the announcement-day close, and $C_5$ the close five trading sessions later. The two outcomes are $100(C_0/C_{-1}-1)$ and $100(C_5/C_0-1)$. The first window captures the pre-open CPI announcement as well as other overnight and daytime news. At $C_0$ the CPI number is public, so the second window can test subsequent drift. Successive events' windows do not overlap.
+For trading-day releases, let $C_{-1}$ be the preceding close, $C_0$ the announcement-day close, and $C_5$ the close five trading sessions later. The two outcomes are $100(C_0/C_{-1}-1)$ and $100(C_5/C_0-1)$. The first window includes the pre-open announcement and other news through the close. The second measures drift once the CPI is public. Successive events' windows do not overlap.
 
 Let $s$ equal the CPI surprise divided by 0.1 pp and let $D$ identify releases from January 2021 onward. In addition to a pooled regression, the interaction model is
 \[
  r_i=a+b\,s_i+cD_i+d(s_iD_i)+u_i .
 \]
-The early-period slope is $b$, the later slope is $b+d$, and $d$ tests the difference directly. Two-sided HC3 intervals use a Student $t$ reference with residual degrees of freedom. The calendar split approximates different policy and inflation environments. Several economic conditions changed together across this boundary.
+The early and late slopes are $b$ and $b+d$. HC3 intervals and two-sided tests use a Student $t$ reference with residual degrees of freedom. The contrast $d$ measures a difference across calendar periods during which several economic conditions changed.
 
 \section{Results}
 \subhead{Historical replication}
-The Table~3 note in Welch and Goyal specifies December 1927--December 2004. The first 240 months train the model, leaving 685 forecast months beginning December 1947. All four out-of-sample signs match. The largest absolute difference from the published unrestricted out-of-sample values is approximately 0.022 percentage points of adjusted $R^2$. Extending both endpoints to January 1927--December 2005 changes the bill-rate sign. This longer, 948-month specification has 708 forecast months.
+The Table~3 note in Welch and Goyal specifies December 1927--December 2004. The first 240 months train the model, leaving 685 forecast months beginning December 1947. All four out-of-sample signs match (Table~\ref{tab:hist}). The largest absolute difference from the published unrestricted out-of-sample values is approximately 0.022 percentage points of adjusted $R^2$. Extending both endpoints to January 1927--December 2005 changes the bill-rate sign. This longer, 948-month specification has 708 forecast months.
 
-\exhibit{Historical predictive regressions}{tab:hist}
-{\centering\small\setlength{\tabcolsep}{5.7pt}\input{generated/historical.tex}\par}
-\tabnote{IS and OOS entries are adjusted $R^2$ in percent. Slopes and HC1 standard errors use the 925-month replication sample and decimal returns. The Full column changes only the endpoints and keeps the 240-month warm-up. Published values are from Welch and Goyal (2008), p.~1484.}
-\vspace{4pt}
+\begin{table}[htbp]
+\caption{Historical predictive regressions}\label{tab:hist}
+\centering\small\setlength{\tabcolsep}{5.5pt}\input{generated/historical.tex}
+\tabnote{IS and OOS entries are adjusted $R^2$ in percent. Slopes and HC1 standard errors use the 925-month replication sample and decimal returns. The Full column changes the endpoints and retains the 240-month warm-up. Published values are from Welch and Goyal (2008), p.~1484.}
+\end{table}
 
 In the historical fit, a 0.10 increase in log earnings yield corresponds to about 0.116 pp more predicted excess return next month. A one-point increase in the quoted bill yield corresponds to about 0.101 pp less. Both predictors had negative historical out-of-sample adjusted $R^2$.
 
 \subhead{A forecast made at the end of 2005}
 For January 2006, the expanding bill-rate equation fitted to the updated workbook was $\hat y=0.01038-0.10040\,tbl$. At the December bill rate of 3.89\%, it forecast a 0.647\% excess return, close to the 0.660\% historical mean. The observed excess return was 2.294\%.
 
-\newpage
 \subhead{Monthly and quarterly forecast accuracy}
-\exhibit{Out-of-sample forecasts, January 2006--December 2025}{tab:forecast}
-{\centering\small\setlength{\tabcolsep}{5.5pt}\input{generated/forecasts.tex}\par}
+Only the expanding bill-rate model improves on the expanding mean at either horizon (Table~\ref{tab:forecast}). Its monthly RMSE gain is 0.0036 pp, about 0.36 basis points. Its quarterly gain is 0.0019 pp. The one-sided $p$-values are 0.258 and 0.330. All eight rolling regressions have higher RMSE than their expanding counterparts, and all eight lose to their own rolling means. Direct paired comparisons of rolling and expanding losses yield $p$-values from 0.165 to 0.948.
+
+\begin{table}[htbp]
+\caption{Out-of-sample forecasts, January 2006--December 2025}\label{tab:forecast}
+\centering\small\setlength{\tabcolsep}{5.0pt}\input{generated/forecasts.tex}
 \tabnote{RMSE is in return pp. Raw $R^2$ is in percent, with $E$ denoting the expanding mean and $R$ the rolling mean. Each $p_{CW}$ uses the matching estimation window. Monthly mean RMSE is 4.344 expanding and 4.359 rolling. Quarterly mean RMSE is 7.984 expanding and 8.047 rolling.}
+\end{table}
 
-Only the expanding bill-rate model improves on the expanding mean at either horizon. Its monthly RMSE gain is 0.0036 pp, about 0.36 basis points. Its quarterly gain is 0.0019 pp. The one-sided $p$-values are 0.258 and 0.330. All eight rolling regressions have higher RMSE than their expanding counterparts, and all eight lose to their own rolling means. Direct paired comparisons of rolling and expanding losses yield $p$-values from 0.165 to 0.948. The point estimates favor longer estimation histories, with substantial sampling uncertainty.
+Figure~\ref{fig:loss} puts both estimation windows against the same expanding historical mean. By the end of 2008, the expanding earnings-yield forecast had accumulated a gain at both horizons. By the end of 2009, both gains had reversed. The rolling regressions ended the evaluation below the common benchmark for all four predictors. Extending the horizon did not restore the historical term-spread gain.
 
-\begin{center}\includegraphics[width=0.96\linewidth]{generated/cumulative_loss.pdf}\end{center}
-{\small\textbf{Figure 1.} Cumulative squared-error gains for expanding regressions relative to the expanding mean. An upward movement marks a period when a model reduced squared error. Each panel uses the squared return units of its own horizon.}\par
+\begin{figure}[htbp]
+\centering\includegraphics[width=.97\linewidth]{generated/cumulative_loss.pdf}
+\caption{Cumulative squared-error gains relative to the expanding historical mean. Rising segments indicate that the predictor reduced squared forecast error. Vertical scales match across estimation windows within each horizon.}\label{fig:loss}
+\end{figure}
 
-The earnings-yield forecasts illustrate how a favorable episode can reverse. By the end of 2008 their cumulative gain was positive at both horizons. By the end of 2009 it was negative in both. The bill-rate line ends near zero despite leading the other models. Extending the horizon did not restore the historical term-spread gain.
-
-\newpage
+\FloatBarrier
 \subhead{CPI announcements and subsequent returns}
-\exhibit{S\&P 500 return response to a 0.1 pp upside CPI surprise}{tab:cpi}
-{\centering\footnotesize\setlength{\tabcolsep}{3.6pt}\input{generated/cpi.tex}\par}
-\tabnote{Slopes and 95\% HC3 intervals are in S\&P 500 price-return pp. The pooled regression uses 217 releases. The interaction regression allows distinct intercepts and slopes for 166 early and 51 later releases. The last row directly tests equality of the two slopes.}
+Before 2021 the estimated announcement-day slope was close to zero. From January 2021 to March 2025, a 0.1 pp upside CPI surprise was associated with a $\EventPostSlope$ pp change in the release-day return (Table~\ref{tab:cpi}). The later-minus-earlier slope difference was $\EventChange$ pp ($p=\EventChangeP$, $p=\EventHolmP$ after Holm adjustment across the two return windows). For the five sessions following the release close, the later-period slope was $\DriftPostSlope$ pp, with a 95\% interval from $\DriftLow$ to $\DriftHigh$ pp. The data allow post-close drift in either direction.
 
-Before 2021 the estimated release-day slope is close to zero. From January 2021 through March 2025, a 0.1 pp upside surprise is associated with a release-day S\&P 500 return lower by 0.498 pp on average. The slope change is $-0.501$ pp ($p=0.020$, or 0.040 after Holm adjustment across the two interaction tests). The pooled estimate attenuates this difference. For the five sessions after the release close, the later-period slope is $-0.073$ pp, with an interval spanning $-0.537$ to $+0.391$ pp. The data permit drift in either direction.
+\begin{table}[htbp]
+\caption{S\&P 500 return response to a 0.1 pp upside CPI surprise}\label{tab:cpi}
+\centering\footnotesize\setlength{\tabcolsep}{3.6pt}\input{generated/cpi.tex}
+\tabnote{Slopes and 95\% HC3 intervals are in price-return pp. The pooled regression uses 217 releases. The interaction model allows separate intercepts and slopes for 166 early and 51 later releases. The last row tests equality of the slopes. Table entries give unadjusted two-sided $p$-values.}
+\end{table}
 
-\exhibit{Three releases traced from the BLS print to the fifth trading close}{tab:pilot}
-{\centering\footnotesize\setlength{\tabcolsep}{4.2pt}\input{generated/pilot.tex}\par}
-\tabnote{Print, expectation and news are seasonally adjusted monthly CPI changes in pp. Day and drift are price returns in percent. The source ledger includes dated BLS links and every event record.}
+Figure~\ref{fig:cpi} shows the dispersion behind these estimates. September 2022 and February 2025 both brought 0.2 pp upside surprises. The S\&P 500 fell 4.32\% on the first release day and 0.27\% on the second, and their subsequent five-session returns had opposite signs (Table~\ref{tab:pilot}).
 
-The September 2022 and February 2025 announcements both exceeded expectations by 0.2 pp. The market fell 4.32\% on the first release day and 0.27\% on the second, and the five-session returns had opposite signs. A given headline surprise leaves much of daily return variation unexplained. Presidents' Day intervened before the fifth trading close in the February 2025 window.
+\begin{figure}[htbp]
+\centering\includegraphics[width=.97\linewidth]{generated/cpi_response.pdf}
+\caption{S\&P 500 price returns by headline CPI surprise. Each point is a trading-day release. The lines use the period-specific intercepts and slopes from Table~\ref{tab:cpi}. Shading gives pointwise 95\% HC3 confidence bands for mean returns over each period's observed surprise range. The panels use different vertical scales.}\label{fig:cpi}
+\end{figure}
 
+\begin{table}[htbp]
+\caption{Three releases traced from reference month to fifth trading close}\label{tab:pilot}
+\centering\footnotesize\setlength{\tabcolsep}{3.1pt}\input{generated/pilot.tex}
+\tabnote{Print and expectation are seasonally adjusted monthly inflation rates in percent. News is their difference in pp. Day and drift are price returns in percent. The release date is also the event session for each row. Presidents' Day intervened in the February 2025 window.}
+\end{table}
+
+\FloatBarrier
 \subhead{Robustness}
-Including the two Good Fridays and using the next available close for each gives release-day and drift interaction estimates of $-0.496$ and $-0.007$ pp. Omitting one trading-day release at a time moves the release-day interaction between $-0.611$ and $-0.408$ pp. The direction of the change survives every individual omission.
+Moving the cutoff to April or May 2021 yielded announcement-day slope differences of $\AprilChange$ pp ($p=\AprilChangeP$) and $\MayChange$ pp ($p=\MayChangeP$). These overlapping samples check sensitivity to the timing of the split. All sensitivity $p$-values are unadjusted and two-sided. Including the two Good Fridays at the next trading close gave announcement and drift differences of $\ClosedEvent$ and $\ClosedDrift$ pp. Across all single-release omissions the announcement-day difference ranged from $\LeaveMin$ to $\LeaveMax$ pp. Omitting September 13, 2022 gave $\OmitSept$ pp ($p=\OmitSeptP$).
 
-The appendix reports the longer forecast history and the separate quarterly worksheet. Across the 16 primary forecast comparisons, the smallest unadjusted Clark--West $p$-value is 0.258. All 16 Holm-adjusted $p$-values equal 1.00.
+The appendix reports the longer forecast history and the separate quarterly worksheet. Across the 16 primary forecast comparisons, the smallest unadjusted Clark--West $p$-value was 0.258. All 16 Holm-adjusted $p$-values equaled 1.00.
 
-\newpage
 \section{Conclusions and limitations}
-For these four unrestricted models, shortening the estimation history to ten years raised average forecast errors over 2006--2025. Switching to quarters gave valuation ratios and the term spread no advantage over the historical mean. The expanding bill-rate model delivered the smallest point-estimate error, but the gain was too small to distinguish from forecast noise. A historical-mean forecast was a competitive starting point for both horizons.
+Over 2006--2025, each of the four predictors forecast more accurately with an expanding window than with ten years of training data. At both horizons, only the expanding bill-rate forecast beat the historical mean, by less than half a basis point of RMSE. The paired tests leave considerable uncertainty about the advantage of longer training windows.
 
-In the later CPI period, a hotter headline was associated with lower returns during the announcement day. An investor waiting until the release-day close would have already missed that window. The evidence for predictable five-session returns after that close is weak. The confidence intervals allow economically meaningful post-close movements, and the daily observations cannot measure adjustment within minutes.
+In the later CPI period, hotter headlines coincided with lower returns by the announcement-day close. An investor who waited until that close would already have missed the measured response. The five-session intervals allow economically meaningful drift in either direction. Daily closes cannot resolve the first few minutes after release.
 
-The forecasting series incorporate historical revisions, and the accounting data are dated by month-end without a full real-time publication history. Persistent yields complicate slope inference. A ten-year quarterly model estimates its coefficients from only 40 observations. The evaluation spans only 80 quarters, with the same market episodes contributing to both horizons. Squared-error performance measures a different outcome from trading utility after costs.
+Historical revisions and month-end accounting dates limit the real-time interpretation of the forecasts. Persistent yields complicate slope inference. Each rolling quarterly fit uses 40 observations, and the 80 evaluation quarters cover the same market episodes as the monthly sample. Trading utility after costs would require a separate evaluation.
 
-The CPI calendar rounds forecasts and prints to 0.1 pp, and 76 trading-day observations have a recorded surprise of zero. Its archived forecast might differ from a real-time survey median. Core inflation, other announcements and unrelated market news also affect close-to-close returns. The later period includes only 51 trading-day releases. A time-stamped survey paired with equity-index futures measured just before and after 8:30 a.m. would address the timing and measurement limitations more directly.
+The calendar rounds forecasts and prints to 0.1 pp. Zero surprises accounted for $\PreZeroShare\%$ of early trading-day releases and $\PostZeroShare\%$ of later releases. The sample standard deviations of surprises were $\PreSurpriseSD$ and $\PostSurpriseSD$ pp. Measurement error in the forecast proxy could still attenuate the early slope. The January 2007 audit illustrates the uncertainty about expectations. Core inflation, other announcements and unrelated market news also affect close-to-close returns. The later period includes only 51 trading-day releases. A time-stamped survey paired with equity-index futures measured just before and after 8:30 a.m. would address the timing and measurement limitations more directly.
 
 \subhead{Code and data access}
-The accompanying reproduction package includes executable code, dated inputs, forecast and event ledgers, environment requirements, and the LaTeX source. The entry point is \texttt{python reproduce.py --fetch --check --pdf}. The project repository is \href{https://github.com/ZeningLi0402/stat5200-final-project}{github.com/ZeningLi0402/stat5200-final-project}.
+The project repository contains the code, dated inputs, result ledgers and LaTeX source. From its root, run \texttt{python reproduce.py --fetch --check --pdf}.\par
+\href{https://github.com/ZeningLi0402/stat5200-final-project}{github.com/ZeningLi0402/stat5200-final-project}
 
 \subhead{References}
 {\small
@@ -139,19 +163,23 @@ Gürkaynak, R. S., B. Kısacıkoğlu, and J. H. Wright (2020). Missing events in
 
 Welch, I., and A. Goyal (2008). A comprehensive look at the empirical performance of equity premium prediction. \textit{Review of Financial Studies} 21, 1455--1508. \doi{10.1093/rfs/hhm014}.
 }
-\newpage
-\section*{Appendix. Forecast specification checks}
-\exhibit{Long evaluation history and the publisher's quarterly returns}{tab:long}
-{\centering\small\setlength{\tabcolsep}{6pt}\input{generated/robustness.tex}\par}
-\tabnote{Raw out-of-sample $R^2$ in percent relative to the expanding mean at each frequency. The first four columns evaluate 948 months or 316 quarters, beginning after 20 years of initial history. The last two use the separately supplied quarterly total and risk-free returns across the 80 extension quarters. All columns use the 2025 vintage and the same lagged month-end signals.}
+\clearpage
+\section*{Appendix. Forecast specification and source checks}
+\begin{table}[htbp]
+\caption{Long evaluation history and the publisher's quarterly returns}\label{tab:long}
+\centering\small\setlength{\tabcolsep}{6pt}\input{generated/robustness.tex}
+\tabnote{Raw out-of-sample $R^2$ in percent relative to the expanding mean at each frequency. The first four columns evaluate 948 months or 316 quarters following 20 years of initial history. The last two use the publisher's quarterly total and risk-free returns over the 80 extension quarters. All columns use the 2025 vintage and the same lagged month-end signals.}
+\end{table}
 
-The longer history includes observations from the original research period. It helps compare windows across a longer sequence of market conditions. On the updated quarterly worksheet, the separately supplied market and risk-free returns can differ from their monthly compounded counterparts. In the evaluation period, the largest absolute gap between excess-return constructions is 0.239 pp in 2008Q1. Both constructions give the same ranking of the four expanding regressions and the same directions of benchmark gains.
+The longer history includes observations from the original research period. Over 1947--2025, the expanding dividend-yield forecast had raw $R^2_{OS}$ of $\MonthlyLongDyR\%$ monthly and $\QuarterlyLongDyR\%$ quarterly (Table~\ref{tab:long}). Its one-sided, unadjusted Clark--West $p$-values were $\MonthlyLongDyP$ and $\QuarterlyLongDyP$. Clark--West adds $(\hat y_{0,t}-\hat y_{1,t})^2$ to the raw loss improvement to account for estimation noise in the larger model under the null. The adjusted test can detect predictive content even when the historical mean delivers lower realized RMSE.
+
+On the updated quarterly worksheet, the separately supplied market and risk-free returns can differ from their monthly compounded counterparts. In the evaluation period, the largest absolute gap between excess-return constructions is 0.239 pp in 2008Q1. Both constructions give the same ranking of the four expanding regressions and the same directions of benchmark gains.
 
 \subhead{Replication details}
 For the historical comparison the notebook applies $1-(1-R^2)(n-1)/(n-2)$, using $n$ from the fitted or evaluation sample as appropriate. The historical comparison covers four unrestricted simple-return regressions and their published point estimates. The original paper also bootstraps significance and considers sign-constrained portfolio specifications. The extension uses the unadjusted squared errors stored in the forecast ledgers.
 
 Independent covariance-based fits verify the stored monthly and quarterly regressions against least squares. The supplied monthly notebook also reports Clark--West results assuming zero serial correlation in adjusted loss. For the expanding bill model that gives $p=0.248$ versus $0.258$ with the HAC specification used here. For the term spread, the notebook's direct rolling-versus-expanding loss test has a different null from the same-window Clark--West test.
 
-\subhead{Input audit}
-The source ledger identifies the official release and document checksum for each CPI observation. For the three examples in Table~\ref{tab:pilot}, contemporaneous market reports give the same forecast values as the frozen calendar. The timing of quotes outside those spot checks remains a source of uncertainty. The package data notes identify the sources and controls used for the audit.
+\subhead{CPI source audit}
+The earliest pilot row in Table~\ref{tab:pilot} refers to December 2006. The January 18, 2007 BLS release opens with a 0.1\% unadjusted increase and reports a 0.5\% seasonally adjusted increase. The calendar forecast was 0.5\%, while First Trust's same-day report quotes a 0.4\% consensus. These imply surprises of 0.0 and $+0.1$ pp, respectively. All regressions use the calendar throughout. Contemporaneous reports agree with its figures for the two later pilot releases at published precision. The event ledger links each original BLS document and records its checksum. \href{https://www.bls.gov/news.release/archives/cpi_01182007.pdf}{BLS release} and \href{https://www.ftportfolios.com/Commentary/EconomicResearch/2007/1/18/Consumer_Price_Index_increases_0.5Percent_in_December}{First Trust release-day commentary.}
 \end{document}

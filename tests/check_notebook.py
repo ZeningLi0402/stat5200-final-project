@@ -7,6 +7,7 @@ import os
 import shutil
 import tempfile
 import warnings
+from importlib.util import find_spec
 from pathlib import Path
 
 import numpy as np
@@ -22,7 +23,13 @@ NAMES = {
 
 
 def run():
-    cells = json.loads((ROOT / "notebooks/monthly_extension.ipynb").read_text())["cells"]
+    if any(find_spec(name) is None for name in ("IPython", "jinja2")):
+        raise SystemExit(
+            "Install the notebook audit dependencies: python -m pip install -r requirements-notebook.txt"
+        )
+    cells = json.loads((ROOT / "notebooks/monthly_extension.ipynb").read_text())[
+        "cells"
+    ]
     forecast = pd.read_csv(ROOT / "results/monthly_forecasts.csv")
     scores = pd.read_csv(ROOT / "results/forecast_scores.csv")
     scores = scores[scores.horizon == "monthly"].set_index(["signal", "window"])

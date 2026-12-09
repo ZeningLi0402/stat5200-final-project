@@ -1,4 +1,4 @@
 release_date,reference_month,previous_session,event_session,fifth_session,closed,bls_actual_pp,calendar_actual_pp,forecast_pp,surprise_pp,event_return_pct,drift_return_pct,bls_url,bls_document_sha256
-2019-06-12,2019-05,2019-06-11,2019-06-12,2019-06-19,0,0.1,0.1,0.1,0.0,-0.2037619727,1.6188399356,https://www.bls.gov/news.release/archives/cpi_06122019.pdf,abbfa62e1d718a98dda566ef5657fb6e696e40186300d849b5a14c23c9a37086
+2007-01-18,2006-12,2007-01-17,2007-01-18,2007-01-25,0,0.5,0.5,0.5,0.0,-0.2970739959,-0.1731668501,https://www.bls.gov/news.release/archives/cpi_01182007.pdf,d3641d263f7063ce8c7a5359cbcb4fc32be25a49654651263e00ef8505050a39
 2022-09-13,2022-08,2022-09-12,2022-09-13,2022-09-20,0,0.1,0.1,-0.1,0.2,-4.3236562776,-1.9518446661,https://www.bls.gov/news.release/archives/cpi_09132022.pdf,2d4216c35a19addc4c648f25ad335e75a8d3e0a78fb77e0e122d01e2b3bc11b1
 2025-02-12,2025-01,2025-02-11,2025-02-12,2025-02-20,0,0.5,0.5,0.3,0.2,-0.2723902117,1.0831183895,https://www.bls.gov/news.release/archives/cpi_02122025.pdf,a1ff5df18d7d9467c3fb2bfc5dc45713102089db76089a1ca158b34e3757298d

@@ -61,8 +61,8 @@ def main():
     workbooks(RAW, fetch=args.fetch)
     verify(source, CPI_SHA256)
     forecast.run(RAW, results)
-    events.run(source, results)
-    exhibits.run(results, ROOT / "report" / "generated")
+    trading_day_events = events.run(source, results)
+    exhibits.run(results, ROOT / "report" / "generated", trading_day_events)
     if args.check:
         sys.path.insert(0, str(ROOT / "tests"))
         from check_results import run

@@ -6,6 +6,8 @@ from forecast import holm
 from scipy.stats import t as student_t
 
 OUTCOMES = {"event": "event_return_pct", "drift": "drift_return_pct"}
+PRIMARY_CUTOFF = "2021-01-01"
+PILOT_DATES = ("2007-01-18", "2022-09-13", "2025-02-12")
 
 
 def fit_hc3(x, y):
@@ -35,10 +37,15 @@ def inference(fit, weights):
     }
 
 
-def regressions(events, sample):
-    x = events.surprise_pp.to_numpy() / 0.1
-    post = (events.release_date >= "2021-01-01").astype(float).to_numpy()
-    full = np.column_stack((np.ones(len(x)), x, post, x * post))
+def interaction_design(surprise_pp, post):
+    x = np.asarray(surprise_pp, dtype=float) / 0.1
+    later = np.broadcast_to(post, x.shape).astype(float)
+    return np.column_stack((np.ones_like(x), x, later, x * later))
+
+
+def regressions(events, sample, cutoff=PRIMARY_CUTOFF):
+    post = events.release_date.ge(cutoff).to_numpy()
+    full = interaction_design(events.surprise_pp, post)
     rows = []
     for name, column in OUTCOMES.items():
         pooled = fit_hc3(full[:, :2], events[column])
@@ -56,8 +63,8 @@ def regressions(events, sample):
                     sample=sample,
                     outcome=name,
                     term=term,
-                    n=len(x),
-                    n_pre=int((1 - post).sum()),
+                    n=len(events),
+                    n_pre=int((~post).sum()),
                     n_post=int(post.sum()),
                     **inference(fit, contrast),
                 )
@@ -69,14 +76,49 @@ def run(input_path, out):
     all_events = pd.read_csv(input_path)
     primary = all_events.loc[all_events.closed.eq(0)]
     assert primary.release_date.equals(primary.event_session.rename("release_date"))
-    assert np.allclose(all_events.surprise_pp, all_events.bls_actual_pp - all_events.forecast_pp)
-    samples = [regressions(primary, "trading_day"), regressions(all_events, "include_closures")]
+    assert np.allclose(
+        all_events.surprise_pp, all_events.bls_actual_pp - all_events.forecast_pp
+    )
+    samples = [
+        regressions(primary, "trading_day"),
+        regressions(all_events, "include_closures"),
+    ]
     score = pd.concat(samples, ignore_index=True)
     score["interaction_p_holm2"] = np.nan
     for sample in score["sample"].unique():
         select = score["sample"].eq(sample) & score.term.eq("post_minus_pre")
-        score.loc[select, "interaction_p_holm2"] = holm(score.loc[select, "p_two_sided"])
+        score.loc[select, "interaction_p_holm2"] = holm(
+            score.loc[select, "p_two_sided"]
+        )
     score.to_csv(out / "cpi_estimates.csv", index=False)
+    contrasts = []
+    for cutoff in (PRIMARY_CUTOFF, "2021-04-01", "2021-05-01"):
+        fits = (
+            samples[0]
+            if cutoff == PRIMARY_CUTOFF
+            else regressions(primary, "trading_day", cutoff)
+        )
+        contrast = fits.loc[fits.term.eq("post_minus_pre")].copy()
+        contrast.insert(0, "cutoff", cutoff)
+        contrasts.append(contrast)
+    pd.concat(contrasts, ignore_index=True).to_csv(
+        out / "cpi_cutoff_sensitivity.csv", index=False
+    )
+
+    summaries = []
+    for period, group in primary.groupby(primary.release_date.ge(PRIMARY_CUTOFF)):
+        surprise = group.surprise_pp
+        summaries.append(
+            {
+                "period": "post" if period else "pre",
+                "n": len(group),
+                "n_zero": int(surprise.eq(0).sum()),
+                "zero_share": surprise.eq(0).mean(),
+                "sd_pp": surprise.std(ddof=1),
+            }
+        )
+    pd.DataFrame(summaries).to_csv(out / "cpi_surprise_summary.csv", index=False)
+
     # Leave each event out to show how much one announcement can move the interaction.
     sensitivity = []
     for i, row in primary.iterrows():
@@ -84,9 +126,15 @@ def run(input_path, out):
         terms = reduced.loc[reduced.term.eq("post_minus_pre")]
         for _, term in terms.iterrows():
             sensitivity.append(
-                {"omitted": row.release_date, "outcome": term.outcome, "interaction": term.estimate}
+                {
+                    "omitted": row.release_date,
+                    "outcome": term.outcome,
+                    "interaction": term.estimate,
+                    "p_two_sided": term.p_two_sided,
+                }
             )
     pd.DataFrame(sensitivity).to_csv(out / "cpi_influence.csv", index=False)
-    primary.loc[primary.release_date.isin(["2019-06-12", "2022-09-13", "2025-02-12"])].to_csv(
+    primary.loc[primary.release_date.isin(PILOT_DATES)].to_csv(
         out / "cpi_pilot.csv", index=False
     )
+    return primary
